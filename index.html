@@ -1,5 +1,1060 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sneha × Daksh — Vino House</title><link rel="stylesheet" href="styles.css"></head><body><div class="noise"></div>
-<header class="nav glass"><a class="brand" href="index.html"><span class="mark">S×D</span><span><strong>Sneha × Daksh</strong><small>VINO HOUSE</small></span></a><nav class="navlinks"><a href="index.html">Home</a><a href="collection.html">Collection</a><a href="about.html">Our Story</a><a href="request.html">Request</a></nav><div class="actions"><button id="login" class="btn">Sign in</button><a class="btn primary" href="admin.html">Admin</a></div></header>
-<main><section class="hero wrap"><div><p class="eyebrow">SNEHA × DAKSH • VINO HOUSE</p><h1>Pour it<br><em>beautifully.</em></h1><p class="lead">A cinematic wine boutique concept built around the S×D signature — elegant bottles, fluid motion, glass surfaces and a simple request-to-admin flow.</p><div class="buttons"><a class="btn primary" href="collection.html">Explore collection</a><a class="btn" href="request.html">Request a bottle</a></div></div><div class="visual"><div class="halo"></div><img class="hero-bottle" src="assets/rose.svg" alt="S×D Rosé bottle"><div class="liquid"></div></div></section>
-<section class="section wrap"><div class="head"><div><p class="eyebrow">SIGNATURE COLLECTION</p><h2>Made for the <em>moment.</em></h2></div><p class="muted">Every visual is bundled locally, so the website still looks right without depending on image-hosting links.</p></div><div id="featured" class="grid"></div></section>
-<section class="section wrap"><div class="request-box glass"><div><p class="eyebrow">THE REQUEST FLOW</p><h2 class="page-title">Find it.<br><em>Ask for it.</em></h2><p class="muted">Sign in, choose a bottle, send a request and follow its status from the S×D admin dashboard.</p></div><div><div class="stats"><div class="stat"><b>01</b><span>Sign in</span></div><div class="stat"><b>02</b><span>Request</span></div><div class="stat"><b>03</b><span>Accepted</span></div><div class="stat"><b>04</b><span>Delivered</span></div></div><div class="buttons"><a class="btn primary" href="request.html">Open request desk</a></div></div></div></section></main><footer class="footer wrap"><strong>Sneha × Daksh • VINO HOUSE</strong><span>Frontend concept • localStorage</span><a href="admin.html">Admin dashboard</a></footer><div id="authModal" class="modal hide"></div><div id="toast" class="toast"></div><script src="data.js"></script><script src="common.js"></script><script src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safira – Women Safety Route Recommendation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+
+<style>
+/* ===== 1. Tokens & base ===== */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0a1628; --card: #13284a; --card2: #1a3560;
+  --tx: #eaf2ff; --mut: #8fa6c8;
+  --teal: #14c8b0; --green: #22c55e; --yel: #facc15; --red: #ef4444; --blue: #3b82f6;
+  --bd: rgba(255,255,255,.09); --sh: 0 8px 24px rgba(0,0,0,.28);
+  --map: #0d2646; --road: #1d3d68;
+  color-scheme: dark;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme=light] {
+  --bg: #eef4fa; --card: #fff; --card2: #eef3f9;
+  --tx: #0b1d3a; --mut: #5b6f8f;
+  --bd: rgba(10,30,60,.1); --sh: 0 8px 24px rgba(20,50,90,.1);
+  --map: #e3edf7; --road: #fff;
+  color-scheme: light;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--tx); }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, select, textarea {
+  font: inherit; width: 100%; padding: 13px 14px; border-radius: 12px;
+  border: 1px solid var(--bd); background: var(--card2); color: var(--tx); outline: 0;
+}
+input:focus, select:focus { border-color: var(--teal); }
+input[type=checkbox] { width: auto; accent-color: var(--teal); }
+
+.mut   { color: var(--mut); font-size: 13px; margin-top: 2px; }
+.row   { display: flex; align-items: center; gap: 10px; }
+.sp    { justify-content: space-between; }
+.c     { text-align: center; }
+.stack > * + * { margin-top: 12px; }
+.sr    { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.scr   { animation: in .35s ease both; }
+@keyframes in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ===== 2. Buttons, forms, pills ===== */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  padding: 15px; border-radius: 14px; font-weight: 700; text-decoration: none; transition: .2s;
+  background: linear-gradient(135deg, #14c8b0, #0ea5a0); color: #032a30;
+  box-shadow: 0 8px 20px rgba(20,200,176,.28);
+}
+.btn:hover   { transform: translateY(-2px); }
+.btn.ghost   { background: rgba(255,255,255,.08); color: var(--tx); box-shadow: none; border: 1px solid var(--bd); }
+.btn.red     { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; box-shadow: 0 8px 20px rgba(239,68,68,.3); }
+.btn.sm      { width: auto; padding: 9px 16px; font-size: 13px; border-radius: 10px; }
+.lnk         { color: var(--teal); font-weight: 600; font-size: 13px; }
+
+.fld         { margin-bottom: 12px; }
+.fld label   { font-size: 12px; color: var(--mut); display: block; margin: 0 0 5px 2px; }
+.fld.bad input { border-color: var(--red); }
+.err         { color: #ff8b8b; font-size: 12px; margin: 4px 2px 0; }
+.chk         { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--mut); }
+.pill        { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgba(34,197,94,.16); color: var(--green); }
+
+/* ===== 3. Full-screen (welcome / auth) ===== */
+.full {
+  --card: #13284a; --card2: #1a3560; --tx: #eaf2ff; --mut: #9fb4d4; --bd: rgba(255,255,255,.14);
+  min-height: 100vh; padding: 24px; position: relative; overflow: hidden; color: var(--tx);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, rgba(10,22,40,.35), rgba(10,22,40,.88)), #0a1628; /* add url(...) hero image here */
+}
+.full .in    { width: 100%; max-width: 420px; position: relative; z-index: 1; }
+.glass       { background: rgba(10,22,40,.72); backdrop-filter: blur(14px); border: 1px solid var(--bd); border-radius: 22px; padding: 22px; }
+.tag         { color: var(--teal); font-weight: 600; margin-bottom: 14px; }
+.sub         { color: #b9c9e3; line-height: 1.55; margin-bottom: 28px; font-size: 15px; }
+.rt          { position: absolute; left: 0; bottom: 8%; width: 100%; height: 40%; pointer-events: none; }
+.rt path     { stroke-dasharray: 8 10; animation: dash 3s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -72; } }
+
+.lg          { object-fit: cover; border-radius: 50%; border: 2px solid rgba(94,234,212,.55); background: #0a0a18; display: inline-grid; place-items: center; }
+.logo        { animation: pop .9s cubic-bezier(.2,1.4,.4,1) both, flt 4s ease-in-out .9s infinite; filter: drop-shadow(0 0 22px rgba(20,200,176,.5)); }
+.wm          { width: min(190px, 52vw); height: auto; margin: 0 auto 20px; box-shadow: 0 0 40px rgba(236,72,153,.35); }
+@keyframes pop { from { opacity: 0; transform: scale(.4) rotate(-12deg); } }
+@keyframes flt { 50% { transform: translateY(-6px); } }
+
+.ill         { height: 84px; display: flex; justify-content: center; align-items: center; position: relative; margin-bottom: 8px; }
+.ill svg.b   { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ===== 4. App shell (main + nav) ===== */
+.main        { padding: 18px 16px 100px; max-width: 480px; margin: 0 auto; }
+.hd          { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.hd h2       { font-size: 22px; }
+.ib, .av     { width: 42px; height: 42px; border-radius: 50%; background: var(--card); border: 1px solid var(--bd); display: grid; place-items: center; position: relative; font-weight: 700; }
+.av          { background: linear-gradient(135deg, var(--teal), var(--blue)); color: #05233a; }
+.ib svg      { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+.dot         { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+
+.nav         { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: var(--card); border-top: 1px solid var(--bd); padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.nav button  { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--mut); padding: 7px 4px; border-radius: 12px; transition: .2s; }
+.nav button.on { color: var(--teal); background: rgba(20,200,176,.13); font-weight: 700; }
+.nav svg     { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.brand       { display: none; }
+
+/* ===== 5. Cards & home ===== */
+.card        { background: var(--card); border: 1px solid var(--bd); border-radius: 20px; padding: 16px; box-shadow: var(--sh); margin-bottom: 16px; transition: .2s; }
+.card:hover  { transform: translateY(-2px); }
+.hero        { background: linear-gradient(135deg, #0e3a6b, #0b6b73); color: #fff; }
+.hero h3     { font-size: 19px; margin-bottom: 12px; }
+.hero input  { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.25); color: #fff; margin: 8px 0 12px; }
+.hero input::placeholder { color: #cfe3f5; }
+.from        { background: rgba(255,255,255,.14); padding: 13px 14px; border-radius: 12px; font-size: 14px; }
+
+.ring        { width: 104px; height: 104px; position: relative; flex: none; }
+.ring svg    { transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ring .fg    { stroke: var(--green); stroke-dasharray: 289; animation: rg 1.4s ease-out both; }
+.ring b      { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; }
+.ring small  { display: block; font-size: 11px; color: var(--mut); font-weight: 500; text-align: center; }
+@keyframes rg { from { stroke-dashoffset: 289; } }
+
+.q           { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.q button    { background: var(--card); border: 1px solid var(--bd); border-radius: 18px; padding: 16px; text-align: left; font-weight: 700; display: flex; flex-direction: column; gap: 10px; transition: .2s; box-shadow: var(--sh); }
+.q button:hover { transform: translateY(-3px); border-color: var(--teal); }
+.q span      { font-size: 26px; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--card2); }
+
+.sec         { font-size: 17px; margin: 6px 0 12px; }
+.ri          { display: flex; gap: 12px; align-items: center; cursor: pointer; padding: 14px; }
+.ri i        { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ri .s       { margin-left: auto; text-align: right; font-weight: 700; font-size: 14px; }
+
+/* ===== 6. Map & routes ===== */
+.mapw        { border-radius: 20px; overflow: hidden; border: 1px solid var(--bd); margin-bottom: 12px; }
+.mapw > svg  { display: block; width: 100%; max-height: 430px; }
+#lmap        { height: min(64vh, 540px); position: relative; z-index: 0; background: var(--map); }
+.leaflet-container { font: inherit; }
+
+.rch         { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.rch button  { text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--bd); font-weight: 600; font-size: 14px; transition: .2s; }
+.rch button.on { border-color: var(--teal); background: rgba(20,200,176,.12); }
+.st          { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; text-align: center; }
+.st div      { background: var(--card2); border-radius: 12px; padding: 10px; }
+.st small    { color: var(--mut); display: block; font-size: 11px; }
+.st b        { font-size: 18px; }
+
+.leg         { background: rgba(25,18,22,.9); color: #fff; border-radius: 14px; padding: 10px 12px; font-size: 12px; max-width: 230px; }
+.leg summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.leg b       { display: block; margin: 8px 0 4px; color: #fdba74; font-size: 11px; letter-spacing: .5px; }
+.leg p       { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.leg i       { width: 22px; height: 4px; border-radius: 3px; flex: none; }
+.leg u       { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+.leg small   { color: #b9a8b0; }
+
+/* ===== 7. Places, emergency, profile ===== */
+.chips       { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 6px; }
+.chips button { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 1px solid var(--bd); font-size: 13px; font-weight: 600; }
+.chips button.on { background: var(--teal); color: #032a30; border-color: var(--teal); }
+.pl          { display: flex; gap: 14px; align-items: center; }
+.pl .ic      { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; flex: none; background: linear-gradient(135deg, var(--card2), rgba(20,200,176,.25)); }
+.pl .t       { flex: 1; }
+.pl b        { display: block; }
+
+.emg         { margin: -18px -16px 0; padding: 18px 16px 24px; background: radial-gradient(90% 40% at 50% 0, rgba(239,68,68,.28), transparent); }
+.sos         { width: 178px; height: 178px; border-radius: 50%; margin: 18px auto 14px; display: grid; place-items: center; font-size: 40px; font-weight: 800; letter-spacing: 3px; color: #fff; background: radial-gradient(circle at 35% 30%, #ff6b6b, #dc2626 60%, #991b1b); box-shadow: 0 0 0 10px rgba(239,68,68,.18), 0 14px 40px rgba(239,68,68,.5); animation: ps 1.8s ease-out infinite; }
+@keyframes ps { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.6), 0 14px 40px rgba(239,68,68,.5); } 100% { box-shadow: 0 0 0 34px rgba(239,68,68,0), 0 14px 40px rgba(239,68,68,.5); } }
+.num         { font-size: 26px; font-weight: 800; color: var(--red); width: 70px; }
+
+.pf          { text-align: center; padding: 22px 16px; }
+.pf .av      { width: 78px; height: 78px; margin: 0 auto 10px; font-size: 30px; }
+.mi          { display: flex; align-items: center; gap: 12px; padding: 15px 16px; width: 100%; text-align: left; border-bottom: 1px solid var(--bd); font-weight: 500; }
+.mi:last-child { border: 0; }
+.mi span:first-child { font-size: 20px; width: 28px; }
+.mi em       { margin-left: auto; color: var(--mut); font-style: normal; }
+.sw          { width: 46px; height: 26px; border-radius: 99px; background: var(--card2); position: relative; margin-left: auto; transition: .2s; }
+.sw::after   { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .2s; }
+.sw.on       { background: var(--teal); }
+.sw.on::after { left: 23px; }
+
+/* ===== 8. Toast & bottom sheet ===== */
+#toast       { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 100; pointer-events: none; }
+.t           { background: #0b1d3a; color: #fff; border: 1px solid var(--teal); padding: 12px 18px; border-radius: 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: td .35s ease both, fo .4s 2.2s forwards; }
+@keyframes td { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes fo { to { opacity: 0; } }
+.ov          { position: fixed; inset: 0; background: rgba(3,10,22,.65); z-index: 50; display: flex; align-items: flex-end; justify-content: center; animation: fo2 .2s; }
+@keyframes fo2 { from { opacity: 0; } }
+.shx         { background: var(--card); width: 100%; max-width: 460px; border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom, 0px)); animation: in .3s both; max-height: 85vh; overflow: auto; }
+.shx h3      { margin-bottom: 12px; }
+.shx p       { color: var(--mut); font-size: 14px; margin-bottom: 14px; line-height: 1.5; }
+.shx .stack  { margin-top: 12px; }
+.shx .row > * { flex: 1; }
+
+/* ===== 9. Desktop layout ===== */
+@media (min-width: 900px) {
+  .nav       { top: 0; right: auto; width: 230px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 20px 12px; border-top: 0; border-right: 1px solid var(--bd); }
+  .nav button { flex: none; flex-direction: row; gap: 12px; font-size: 15px; padding: 13px 14px; justify-content: flex-start; }
+  .brand     { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 4px; padding: 6px 10px 20px; }
+  .main      { max-width: 1000px; margin: 0 0 0 230px; padding: 30px 40px; }
+  .g2        { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .q         { grid-template-columns: repeat(4, 1fr); }
+  .emg       { margin: -30px -40px 0; padding: 30px 40px; }
+  .ov        { align-items: center; }
+  .shx       { border-radius: 24px; }
+  .mapw > svg { max-height: 480px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
+</style>
+</head>
+
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="sheet"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+/* =====================================================================
+   SAFIRA – app script
+   1. Helpers      2. Storage & auth   3. Data layer (mock)
+   4. UI helpers   5. Screens          6. Actions
+   7. Live map     8. Boot
+   ===================================================================== */
+
+/* ---------- 1. Helpers ---------- */
+const $ = s => document.querySelector(s);
+const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = s => String(s).replace(/[&<>"']/g, c => ESC[c]);
+const scoreColor = s => (s >= 85 ? "var(--green)" : s >= 70 ? "var(--yel)" : "var(--red)");
+
+/* ---------- 2. Storage & auth (demo only: real app = hashed passwords + JWT) ---------- */
+const Store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }
+};
+
+const Session = {
+  KEY: "safira_s",
+  get()  { try { return localStorage.getItem(this.KEY) || sessionStorage.getItem(this.KEY); } catch { return null; } },
+  set(email, remember) { try { (remember ? localStorage : sessionStorage).setItem(this.KEY, email); } catch {} },
+  clear() { try { localStorage.removeItem(this.KEY); sessionStorage.removeItem(this.KEY); } catch {} }
+};
+
+const Auth = {
+  users: () => Store.get("safira_users", []),
+  me()   { const e = Session.get(); return this.users().find(u => u.email === e); }
+};
+
+/* ---------- 3. Data layer: mock now; swap each member for fetch() to FastAPI/MongoDB later ---------- */
+const Svc = {
+  routes: {
+    safe: { n: "Ultra Safe Route",      e: "🟢", c: "#22c55e", s: 92, d: "5.2 km", t: "18 min" },
+    bal:  { n: "Moderate Safety Route", e: "🟡", c: "#facc15", s: 76, d: "4.6 km", t: "15 min" },
+    fast: { n: "Higher Risk Route",     e: "🔴", c: "#ef4444", s: 54, d: "3.9 km", t: "11 min" }
+  },
+  recent: [
+    ["Nashik Road", "College Road", 92, "5.2 km"],
+    ["Nashik CBS", "Panchavati", 86, "4.1 km"],
+    ["Gangapur Road", "Mahatma Nagar", 71, "3.6 km"]
+  ],
+  places: [
+    { c: "Police",        i: "🚓", n: "Police Station",      d: 1.2, x: "Safety support available" },
+    { c: "Hospital",      i: "🏥", n: "Hospital",            d: 2.1, x: "Emergency medical support" },
+    { c: "Women Help",    i: "💜", n: "Women’s Help Center", d: 2.8, x: "Support available" },
+    { c: "Pharmacy",      i: "💊", n: "24×7 Pharmacy",       d: 0.8, x: "Open all night" },
+    { c: "Public Places", i: "🏛️", n: "Railway Station",     d: 1.7, x: "Well lit, crowded, CCTV covered" },
+    { c: "Police",        i: "🛡️", n: "Police Help Booth",   d: 2.4, x: "Staffed 24 hours" }
+  ],
+  numbers: [["112", "National Emergency"], ["1091", "Women Police Helpline"], ["181", "Women Helpline"]],
+  contacts: () => Store.get("safira_contacts", [
+    { n: "Mom",    p: "+91 98765 00001" },
+    { n: "Father", p: "+91 98765 00002" },
+    { n: "Friend", p: "+91 98765 00003" }
+  ]),
+  prefs: () => Store.get("safira_prefs", { loc: true, light: true, crowd: true, night: false })
+};
+
+/* ---------- 4. UI helpers ---------- */
+// Paste your base64 data-URIs here (they were removed to keep this file readable).
+const IMG = { mark: "", full: "" };
+
+const ICONS = {
+  home:      "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z",
+  map:       "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
+  places:    "M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z",
+  emergency: "M12 3l10 18H2zM12 10v5M12 18v.5",
+  profile:   "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6",
+  bell:      "M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"
+};
+const LABELS = { home: "Home", map: "Map", places: "Safe Places", emergency: "Emergency", profile: "Profile" };
+const TABS = Object.keys(LABELS);
+
+const icon = name => `<svg viewBox="0 0 24 24"><path d="${ICONS[name]}"/></svg>`;
+
+const logo = (size = 96, animated) => IMG.mark
+  ? `<img class="lg ${animated ? "logo" : ""}" src="${IMG.mark}" width="${size}" height="${size}" alt="Safira logo">`
+  : `<span class="lg ${animated ? "logo" : ""}" style="width:${size}px;height:${size}px;font-size:${size / 2}px">🛡️</span>`;
+
+const skyline = () => `<svg class="rt" viewBox="0 0 400 160" preserveAspectRatio="none">
+  <path d="M-10 150C80 150 90 60 190 90S320 30 410 20" fill="none" stroke="#14c8b0" stroke-width="3" opacity=".8"/></svg>`;
+
+const illustration = () => `<div class="ill">
+  <svg class="b" viewBox="0 0 300 84" preserveAspectRatio="xMidYMid slice">
+    <path d="M0 70C60 70 70 20 120 28S190 72 300 30" fill="none" stroke="#14c8b0" stroke-width="2.5" stroke-dasharray="6 6" opacity=".7"/>
+    <circle cx="32" cy="68" r="6" fill="#3b82f6"/><circle cx="268" cy="38" r="6" fill="#22c55e"/>
+  </svg>${logo(56, true)}</div>`;
+
+const field = (id, label, type = "text", placeholder = "") =>
+  `<div class="fld" id="f-${id}"><label>${label}</label>
+     <input id="${id}" type="${type}" placeholder="${placeholder}" autocomplete="off">
+     <div class="err" id="e-${id}"></div></div>`;
+
+/** Shows/clears an error under a field. Returns true when valid. */
+function setError(id, message) {
+  $("#f-" + id).classList.toggle("bad", !!message);
+  $("#e-" + id).textContent = message || "";
+  return !message;
+}
+
+function toast(message) {
+  const el = document.createElement("div");
+  el.className = "t";
+  el.textContent = message;
+  $("#toast").appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}
+
+function sheet(title, html) {
+  $("#sheet").innerHTML =
+    `<div class="ov" onclick="closeSheet()"><div class="shx" onclick="event.stopPropagation()"><h3>${title}</h3>${html}</div></div>`;
+}
+const closeSheet = () => { $("#sheet").innerHTML = ""; };
+
+/* ---------- App state ---------- */
+let cur = "welcome";       // current screen
+let route = "safe";        // selected route key (demo map)
+let cat = "All";           // safe-places filter
+let query = "";            // safe-places search
+let dest = "";             // destination text
+let fromText = "";         // origin text
+
+/* ---------- 5. Screens ---------- */
+const SCREENS = {
+  welcome: () => `${skyline()}
+    <div class="in c">
+      ${IMG.full ? `<img class="lg logo wm" src="${IMG.full}" alt="Safira">` : logo(120, true)}
+      <h1 class="sr">SAFIRA</h1>
+      <p class="tag">Your Safety. Your Route. Your Choice.</p>
+      <p class="sub">AI-powered safe route recommendations designed to help you travel with confidence.</p>
+      <button class="btn" onclick="go('auth')">Get Started →</button>
+    </div>`,
+
+  auth: () => `${skyline()}
+    <div class="in c glass">
+      ${logo(60, true)}
+      <h2 style="margin:12px 0 6px">Welcome to Safira</h2>
+      <p class="sub" style="margin-bottom:22px">Your safety companion for smarter and safer journeys.</p>
+      <div class="stack">
+        <button class="btn" onclick="go('login')">Login</button>
+        <button class="btn ghost" onclick="go('signup')">Create Account</button>
+      </div>
+    </div>`,
+
+  signup: () => `<div class="in glass">
+      ${illustration()}
+      <h2 class="c" style="margin-bottom:16px">Create your account</h2>
+      ${field("nm", "Full Name", "text", "Your full name")}
+      ${field("em", "Email Address", "email", "you@example.com")}
+      ${field("mo", "Mobile Number", "tel", "10-digit number")}
+      ${field("pw", "Password", "password", "Minimum 6 characters")}
+      ${field("cp", "Confirm Password", "password", "Re-enter password")}
+      <div class="fld" id="f-tc">
+        <label class="chk"><input type="checkbox" id="tc"> I agree to the Terms &amp; Privacy Policy</label>
+        <div class="err" id="e-tc"></div>
+      </div>
+      <button class="btn" onclick="signup()">Create Account</button>
+      <p class="mut c" style="margin-top:14px">Already have an account? <button class="lnk" onclick="go('login')">Login</button></p>
+    </div>`,
+
+  login: () => `<div class="in glass">
+      ${illustration()}
+      <h2 class="c">Welcome Back 👋</h2>
+      <p class="mut c" style="margin-bottom:18px">Stay safe. Stay connected.</p>
+      ${field("em", "Email", "email", "you@example.com")}
+      ${field("pw", "Password", "password", "Your password")}
+      <div class="row sp" style="margin-bottom:16px">
+        <label class="chk"><input type="checkbox" id="rm" checked> Remember me</label>
+        <button class="lnk" onclick="toast('Demo: reset link sent to your email')">Forgot Password?</button>
+      </div>
+      <button class="btn" onclick="login()">Login</button>
+      <p class="mut c" style="margin-top:14px">Don’t have an account? <button class="lnk" onclick="go('signup')">Create Account</button></p>
+    </div>`,
+
+  home() {
+    const user = Auth.me() || {};
+    const first = (user.name || "User").split(" ")[0];
+    const recent = Svc.recent.map(r => `
+      <div class="card ri" onclick="dest='${r[1]}';go('map')">
+        <i style="background:${scoreColor(r[2])}"></i>
+        <div><b>${r[0]} → ${r[1]}</b><p class="mut">Distance: ${r[3]}</p></div>
+        <div class="s" style="color:${scoreColor(r[2])}">${r[2]}%<p class="mut">Safety</p></div>
+      </div>`).join("");
+
+    return `
+      <div class="hd">
+        <div><h2>Hi, ${esc(first)} 👋</h2><p class="mut">Stay safe wherever you go.</p></div>
+        <div class="row">
+          <button class="ib" onclick="toast('No new notifications')">${icon("bell")}<i class="dot"></i></button>
+          <button class="av" onclick="go('profile')">${esc(first[0].toUpperCase())}</button>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="card hero">
+          <h3>Where do you want to go?</h3>
+          <div class="from">📍 Current Location</div>
+          <input id="dest" placeholder="🔎 Enter destination (e.g. Nandurbar)">
+          <button class="btn" onclick="findRoute()">Find Safe Route</button>
+        </div>
+        <div class="card row" style="gap:16px">
+          <div class="ring">
+            <svg width="104" height="104" viewBox="0 0 104 104">
+              <circle cx="52" cy="52" r="46" stroke="var(--card2)"/>
+              <circle class="fg" cx="52" cy="52" r="46" style="stroke-dashoffset:35"/>
+            </svg>
+            <b><span>88<small>/ 100</small></span></b>
+          </div>
+          <div>
+            <p class="mut">Your Safety Status</p>
+            <h3 style="margin:4px 0 6px">🟢 Good</h3>
+            <p class="mut">Everything looks normal around your current location.</p>
+          </div>
+        </div>
+      </div>
+      <div class="q">
+        <button onclick="go('map')"><span>🗺️</span>Find Safe Route</button>
+        <button onclick="go('emergency')"><span>🚨</span>Emergency SOS</button>
+        <button onclick="go('places')"><span>🛡️</span>Safe Places</button>
+        <button onclick="report()"><span>⚠️</span>Report Incident</button>
+      </div>
+      <h3 class="sec">Recent Routes</h3>${recent}`;
+  },
+
+  map() {
+    if (!LIVE) return demoMap();
+    return `
+      <div class="hd"><h2>Safe Route Map</h2></div>
+      <div class="stack" style="margin-bottom:12px">
+        <input id="mf" placeholder="📍 From: Current Location (or type a place)" value="${esc(fromText)}">
+        <input id="md" placeholder="🔎 To: Enter destination" value="${esc(dest)}" onkeydown="if(event.key==='Enter')goFind()">
+        <button class="btn" onclick="goFind()">✨ Find Safest Routes</button>
+      </div>
+      <div class="mapw"><div id="lmap"></div></div>
+      <div id="rinfo"></div>`;
+  },
+
+  places: () => `
+    <div class="hd"><h2>Safe Places Nearby</h2></div>
+    <input id="sq" placeholder="🔎 Search places…" value="${esc(query)}"
+           oninput="query=this.value;$('#pl').innerHTML=placesList()" style="margin-bottom:12px">
+    <div class="chips">
+      ${["All", "Police", "Hospital", "Pharmacy", "Women Help", "Public Places"]
+        .map(c => `<button class="${c === cat ? "on" : ""}" onclick="cat='${c}';render(0)">${c}</button>`).join("")}
+    </div>
+    <div id="pl">${placesList()}</div>`,
+
+  emergency() {
+    const numbers = Svc.numbers.map(n => `
+      <div class="card row">
+        <span class="num">${n[0]}</span><div><b>${n[1]}</b></div>
+        <button class="btn red sm" style="margin-left:auto" onclick="callConfirm('${n[1]}','${n[0]}')">📞 Call</button>
+      </div>`).join("");
+
+    const contacts = Svc.contacts().map((c, i) => `
+      <div class="card row">
+        <div class="av" style="width:42px;height:42px">${esc(c.n[0])}</div>
+        <div><p class="mut">Contact ${i + 1}</p><b>${esc(c.n)}</b></div>
+        <button class="btn sm" style="margin-left:auto"
+                onclick="callConfirm('${esc(c.n)}','${esc(c.p.replace(/[^\d+]/g, ""))}')">📞 Call</button>
+      </div>`).join("");
+
+    return `
+      <div class="emg">
+        <div class="hd"><h2>Emergency Assistance</h2></div>
+        <button class="sos" onclick="sos()">SOS</button>
+        <p class="mut c" style="margin-bottom:22px">Press SOS if you need immediate help.</p>
+      </div>
+      <h3 class="sec">Emergency Numbers</h3>${numbers}
+      <h3 class="sec">My Emergency Contacts</h3>${contacts}
+      <button class="btn ghost" onclick="addContact()">+ Add Emergency Contact</button>`;
+  },
+
+  profile() {
+    const u = Auth.me() || { name: "Guest", email: "—" };
+    const dark = document.documentElement.dataset.theme !== "light";
+    const item = (emoji, label, action, extra = "<em>›</em>") =>
+      `<button class="mi" onclick="${action}"><span>${emoji}</span>${label}${extra}</button>`;
+
+    return `
+      <div class="card pf">
+        <div class="av">${esc(u.name[0].toUpperCase())}</div>
+        <h2>${esc(u.name)}</h2><p class="mut">${esc(u.email)}</p>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        ${item("👤", "My Profile", "showProfile()")}
+        ${item("📞", "Emergency Contacts", "go('emergency')")}
+        ${item("🕘", "Search History", "showHistory()")}
+        ${item("📍", "Saved Places", "showSaved()")}
+        ${item("🛡️", "Safety Preferences", "showPrefs()")}
+        ${item("🌓", "Dark / Light Mode", "toggleTheme()", `<i class="sw ${dark ? "on" : ""}"></i>`)}
+        ${item("⚙️", "Settings", "showSettings()")}
+        ${item("🚪", "Logout", "logout()")}
+      </div>
+      <button class="mi" style="color:var(--red);justify-content:center" onclick="confirmDelete()">Delete Account</button>`;
+  }
+};
+
+function placesList() {
+  const q = query.toLowerCase();
+  const list = Svc.places.filter(p => (cat === "All" || p.c === cat) && (p.n + p.x).toLowerCase().includes(q));
+  if (!list.length) return `<p class="mut c" style="padding:24px">No places match. Try another category.</p>`;
+  return list.map(p => `
+    <div class="card pl">
+      <div class="ic">${p.i}</div>
+      <div class="t"><b>${p.n}</b><p class="mut">📍 ${p.d} km away</p><p class="mut">${p.x}</p></div>
+      <button class="btn sm" onclick="dest='${p.n}';go('map')">Navigate</button>
+    </div>`).join("");
+}
+
+/* ---------- Rendering & navigation ---------- */
+function render(animate = 1) {
+  const app = $("#app");
+  const body = SCREENS[cur]();
+  if (TABS.includes(cur)) {
+    const nav = TABS.map(t =>
+      `<button class="${t === cur ? "on" : ""}" onclick="go('${t}')">${icon(t)}${LABELS[t]}</button>`).join("");
+    app.innerHTML = `<nav class="nav"><div class="brand">${logo(34)}SAFIRA</div>${nav}</nav>
+                     <main class="main ${animate ? "scr" : ""}">${body}</main>`;
+  } else {
+    app.innerHTML = `<div class="full ${animate ? "scr" : ""}">${body}</div>`;
+  }
+  if (cur === "map" && LIVE) initMap();
+}
+
+function go(screen) {
+  if (TABS.includes(screen) && !Auth.me()) screen = "login";   // auth guard
+  cur = screen;
+  closeSheet();
+  render();
+  scrollTo(0, 0);
+}
+
+/* ---------- 6. Actions ---------- */
+function signup() {
+  const val = id => $("#" + id).value.trim();
+  const pw = $("#pw").value;
+  const email = val("em").toLowerCase();
+
+  const checks = [
+    setError("nm", val("nm").length < 2 ? "Enter your full name" : ""),
+    setError("em", !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Enter a valid email"
+                 : Auth.users().some(u => u.email === email) ? "Email already registered" : ""),
+    setError("mo", /^[6-9]\d{9}$/.test(val("mo").replace(/\s/g, "")) ? "" : "Enter a valid 10-digit mobile number"),
+    setError("pw", pw.length < 6 ? "Minimum 6 characters" : ""),
+    setError("cp", !pw || $("#cp").value !== pw ? "Passwords do not match" : ""),
+    setError("tc", $("#tc").checked ? "" : "Please accept the Terms & Privacy Policy")
+  ];
+  if (checks.includes(false)) return;
+
+  Store.set("safira_users", [...Auth.users(), { name: val("nm"), email, phone: val("mo"), pw }]);
+  toast("Account created! Please log in.");
+  setTimeout(() => go("login"), 900);
+}
+
+function login() {
+  const email = $("#em").value.trim().toLowerCase();
+  const pw = $("#pw").value;
+  const okEmail = setError("em", email ? "" : "Enter your email");
+  const okPw = setError("pw", pw ? "" : "Enter your password");
+  if (!okEmail || !okPw) return;
+
+  const user = Auth.users().find(u => u.email === email && u.pw === pw);
+  if (!user) return void setError("pw", "Invalid email or password");
+
+  Session.set(email, $("#rm").checked);
+  toast("Welcome back, " + user.name.split(" ")[0] + " 👋");
+  go("home");
+}
+
+function logout() { Session.clear(); toast("Logged out"); go("auth"); }
+
+function pushHistory(text) {
+  Store.set("safira_hist", [text, ...Store.get("safira_hist", [])].slice(0, 8));
+}
+
+function findRoute() {
+  const value = $("#dest").value.trim();
+  if (!value) return toast("Enter a destination first");
+  dest = value;
+  pushHistory(value);
+  toast("Finding safest route…");
+  go("map");
+}
+
+function report() {
+  sheet("Report Incident", `
+    <p>Help keep others safe. Reports will feed the safety score later.</p>
+    <select id="rt"><option>Poor lighting</option><option>Harassment</option><option>Suspicious activity</option><option>Unsafe road</option></select>
+    <div class="stack">
+      <textarea id="rd" rows="3" placeholder="Describe what happened (optional)"></textarea>
+      <button class="btn" onclick="closeSheet();toast('Report submitted. Thank you!')">Submit Report</button>
+    </div>`);
+}
+
+function sos() {
+  sheet("Send SOS alert?", `
+    <p>Your emergency contacts will be alerted with your location (demo). No call is placed automatically.</p>
+    <div class="row">
+      <button class="btn ghost" onclick="closeSheet()">Cancel</button>
+      <button class="btn red" onclick="closeSheet();toast('🚨 SOS alert sent to your contacts (demo)')">Send SOS</button>
+    </div>`);
+}
+
+function callConfirm(name, phone) {
+  sheet("Call " + name + "?", `
+    <p>You are about to call <b>${phone}</b>.</p>
+    <div class="row">
+      <button class="btn ghost" onclick="closeSheet()">Cancel</button>
+      <a class="btn red" href="tel:${phone}" onclick="closeSheet()">Call now</a>
+    </div>`);
+}
+
+function addContact() {
+  sheet("Add Emergency Contact", `
+    <div class="stack">
+      <input id="cn" placeholder="Name">
+      <input id="cp2" type="tel" placeholder="Phone number">
+      <button class="btn" onclick="saveContact()">Save Contact</button>
+    </div>`);
+}
+
+function saveContact() {
+  const n = $("#cn").value.trim();
+  const p = $("#cp2").value.trim();
+  if (!n || p.replace(/\D/g, "").length < 10) return toast("Enter a name and a valid number");
+  Store.set("safira_contacts", [...Svc.contacts(), { n, p }]);
+  closeSheet();
+  toast("Contact added");
+  render(0);
+}
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  Store.set("safira_theme", next);
+  render(0);
+}
+
+function showProfile() {
+  const u = Auth.me() || {};
+  sheet("My Profile", `<p><b>Name:</b> ${esc(u.name || "")}<br><b>Email:</b> ${esc(u.email || "")}<br><b>Mobile:</b> ${esc(u.phone || "—")}</p>`);
+}
+function showHistory() {
+  const h = Store.get("safira_hist", []);
+  sheet("Search History", h.length ? `<p>${h.map(x => "🕘 " + esc(x)).join("<br>")}</p>` : "<p>No searches yet. Find a safe route from Home.</p>");
+}
+function showSaved()    { sheet("Saved Places", "<p>🏠 Home<br>🎓 College<br>🏢 Hostel</p>"); }
+function showSettings() { sheet("Settings", "<p>Safira v0.5 – demo build. Notifications, language and privacy controls will be added with the backend.</p>"); }
+
+function showPrefs() {
+  const p = Svc.prefs();
+  const L = { loc: "Share live location with contacts", light: "Avoid poorly lit streets", crowd: "Prefer crowded routes", night: "Night-travel alerts" };
+  sheet("Safety Preferences", Object.keys(L).map(k => `
+    <label class="chk" style="padding:10px 0;font-size:15px;color:var(--tx)">
+      <input type="checkbox" ${p[k] ? "checked" : ""} onchange="setPref('${k}',this.checked)"> ${L[k]}
+    </label>`).join(""));
+}
+const setPref = (key, value) => Store.set("safira_prefs", { ...Svc.prefs(), [key]: value });
+
+function confirmDelete() {
+  sheet("Delete account?", `
+    <p>This removes your demo account from this device.</p>
+    <div class="row">
+      <button class="btn ghost" onclick="closeSheet()">Cancel</button>
+      <button class="btn red" onclick="deleteAccount()">Delete</button>
+    </div>`);
+}
+function deleteAccount() {
+  const email = Session.get();
+  Store.set("safira_users", Auth.users().filter(u => u.email !== email));
+  Session.clear();
+  toast("Account deleted");
+  go("welcome");
+}
+
+/* ---------- 7. Live map: OSM tiles + Nominatim geocoding + OSRM routing (needs internet) ---------- */
+let LIVE = false;                 // true once the internet check succeeds
+let LM = null, LG = null, INF = null;   // Leaflet map, route layer, infrastructure layer
+let RT = [], sel = 0;             // ranked routes, selected index
+let planned = "";                 // last planned destination
+let here = [19.9975, 73.7898];    // default origin (Nashik); replaced by geolocation
+let org = null, to = null;        // resolved origin / destination [lat, lon]
+let infTimer = 0, infKey = "";
+
+const ROUTE_NAMES = [
+  ["Ultra Safe Route", "🟢", "#22c55e"],
+  ["Moderate Safety Route", "🟡", "#facc15"],
+  ["Higher Risk Route", "🔴", "#ef4444"]
+];
+
+const fetchJSON = (url, opts) => fetch(url, opts).then(r => { if (!r.ok) throw 0; return r.json(); });
+
+async function geocode(text) {
+  const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&viewbox=73,21.8,75,19.5&q=" + encodeURIComponent(text);
+  const r = await fetchJSON(url, { headers: { "Accept-Language": "en" } });
+  if (!r || !r.length) throw new Error("nf");
+  return [+r[0].lat, +r[0].lon, r[0].display_name.split(",").slice(0, 2).join(",")];
+}
+
+/** Resolves "Location: lat, lng" strings (map taps) or geocodes a place name. */
+async function resolvePoint(text) {
+  const m = text.match(/^Location:\s*(-?[\d.]+),\s*(-?[\d.]+)/);
+  return m ? [+m[1], +m[2]] : geocode(text);
+}
+
+const getHere = () => new Promise(resolve => {
+  if (!navigator.geolocation) return resolve();
+  navigator.geolocation.getCurrentPosition(
+    p => { here = [p.coords.latitude, p.coords.longitude]; resolve(); },
+    () => resolve(),
+    { timeout: 4000, maximumAge: 6e4 });
+});
+
+/** Haversine distance in km. */
+function haversine(a, b) {
+  const rad = x => x * Math.PI / 180;
+  const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 +
+            Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** Fallback: three curved "approximate" routes when the routing server fails. */
+function approxRoutes() {
+  const dy = to[0] - org[0], dx = to[1] - org[1], km = haversine(org, to), speed = km > 15 ? 50 : 5;
+  return [.13, .28, .02].map(k => {
+    const c = [(org[0] + to[0]) / 2 - dx * k, (org[1] + to[1]) / 2 + dy * k], coords = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = 1 - t;
+      coords.push([u * u * org[1] + 2 * u * t * c[1] + t * t * to[1],
+                   u * u * org[0] + 2 * u * t * c[0] + t * t * to[0]]);
+    }
+    const dist = km * 1000 * (1 + k * 1.6);
+    return { geometry: { coordinates: coords }, distance: dist, duration: dist / 1000 / speed * 3600 };
+  });
+}
+
+/**
+ * PLACEHOLDER safety score – replace with the AI/ML model (crime data, lighting, crowd reports) via FastAPI.
+ * DEMO LOGIC: fastest = Higher Risk, slowest = Safer.
+ */
+function rank(routes) {
+  const sorted = [...routes].sort((a, b) => a.duration - b.duration);
+  const kinds = sorted.length === 3 ? [2, 1, 0] : sorted.length === 2 ? [2, 0] : [0];
+  const baseScore = [91, 76, 57];
+
+  return sorted.map((r, i) => {
+    const coords = r.geometry.coordinates, mid = coords[coords.length >> 1];
+    const jitter = Math.abs(Math.round(mid[0] * 1e4 + mid[1] * 1e4)) % 7 - 3;
+    const k = kinds[i], mins = Math.round(r.duration / 60);
+    return {
+      k,
+      s: baseScore[k] + jitter,
+      d: (r.distance / 1000).toFixed(r.distance > 5e4 ? 0 : 1) + " km",
+      t: mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") + " min" : mins + " min",
+      ll: coords.map(p => [p[1], p[0]]),
+      n: ROUTE_NAMES[k][0], e: ROUTE_NAMES[k][1], c: ROUTE_NAMES[k][2]
+    };
+  }).sort((a, b) => a.k - b.k);
+}
+
+async function plan() {
+  if (!dest) return;
+  toast("🔎 Searching location…");
+  try {
+    org = fromText ? (await resolvePoint(fromText)).slice(0, 2) : here;
+    to = await resolvePoint(dest);
+    if (to[2]) { dest = to[2]; if ($("#md")) $("#md").value = dest; }
+    if (haversine(org, to) < 1) toast("⚠ Start and destination are the same place. Type a different From location.");
+
+    const base = haversine(org, to) > 15
+      ? "https://router.project-osrm.org/route/v1/driving/"
+      : "https://routing.openstreetmap.de/routed-foot/route/v1/foot/";
+    const opts = "?overview=simplified&geometries=geojson";
+    const lonlat = p => p[1] + "," + p[0];
+
+    // 1) real alternatives
+    let routes = [];
+    try { routes = (await fetchJSON(base + lonlat(org) + ";" + lonlat(to) + opts + "&alternatives=3")).routes || []; } catch {}
+
+    // 2) detours via a via-point on each side
+    if (routes.length < 3) {
+      const dy = to[0] - org[0], dx = to[1] - org[1], mid = [(org[0] + to[0]) / 2, (org[1] + to[1]) / 2];
+      for (const side of [1, -1]) {
+        try {
+          const via = [mid[0] - side * dx * .2, mid[1] + side * dy * .2];
+          const r = (await fetchJSON(base + lonlat(org) + ";" + lonlat(via) + ";" + lonlat(to) + opts)).routes[0];
+          const shortest = Math.min(...routes.map(x => x.distance), r.distance);
+          const duplicate = routes.some(x => Math.abs(x.distance - r.distance) / r.distance < .015 &&
+                                             Math.abs(x.duration - r.duration) / r.duration < .015);
+          if (r.distance < shortest * 1.6 && !duplicate) routes.push(r);
+        } catch {}
+      }
+    }
+
+    // 3) approximate fill-ins
+    if (routes.length < 3) {
+      const real = routes.length, fake = approxRoutes();
+      while (routes.length < 3) routes.push(fake[routes.length]);
+      toast(real ? `Showing ${real} real and ${3 - real} approximate route(s)` : "Routing server busy: showing 3 approximate routes");
+    }
+
+    routes.sort((a, b) => a.duration - b.duration);
+    if (routes.length > 3) routes = [routes[0], routes[routes.length >> 1], routes[routes.length - 1]];
+
+    RT = rank(routes);
+    sel = 0;
+    planned = dest;
+    if (!$("#lmap")) return;
+    drawRoutes(true);
+    routeInfo();
+  } catch (e) {
+    RT = [];
+    toast(e && e.message === "nf"
+      ? "❌ Location not found. Try a more specific name or tap the map."
+      : "❌ Could not get routes. Check your internet and try again.");
+    routeInfo();
+  }
+}
+
+function drawRoutes(fit) {
+  if (!LM) return;
+  LG && LG.remove();
+  LG = L.layerGroup().addTo(LM);
+
+  // draw the selected route last so it sits on top
+  RT.map((x, i) => [x, i]).sort((a, b) => (a[1] === sel) - (b[1] === sel)).forEach(([x, i]) => {
+    L.polyline(x.ll, { color: "#000", weight: i === sel ? 13 : 9, opacity: .4 }).addTo(LG);
+    L.polyline(x.ll, { color: x.c, weight: i === sel ? 8 : 5, opacity: i === sel ? 1 : .8 })
+      .on("click", () => selectRoute(i)).addTo(LG);
+  });
+
+  L.circleMarker(org || here, { radius: 9, color: "#fff", weight: 3, fillColor: "#3b82f6", fillOpacity: 1 })
+    .bindTooltip(fromText ? "Start: " + fromText : "Current Location", { permanent: RT.length > 0, direction: "top" })
+    .addTo(LG);
+
+  if (!RT.length || !to) return;
+
+  L.marker(to, { icon: L.divIcon({ html: "📍", className: "", iconSize: [28, 28], iconAnchor: [14, 26] }) })
+    .bindPopup("<b>📍 Destination</b><br>" + esc(dest)).addTo(LG).openPopup();
+
+  // demo crime hotspots along the riskiest route
+  const worst = RT[RT.length - 1];
+  if (worst.k === 2) {
+    [.3, .55, .8].forEach(f => {
+      const p = worst.ll[Math.floor(worst.ll.length * f)];
+      if (p) L.circleMarker(p, { radius: 9, color: "#fff", weight: 2, fillColor: "#f97316", fillOpacity: .95 })
+              .bindTooltip("⚠ Crime hotspot (demo data)").addTo(LG);
+    });
+  }
+  if (fit) LM.fitBounds(L.latLngBounds(RT[sel].ll).pad(.15));
+}
+
+function selectRoute(i) { sel = i; drawRoutes(false); routeInfo(); }
+
+function goFind() {
+  fromText = $("#mf").value.trim();
+  dest = $("#md").value.trim();
+  if (!dest) return toast("Enter a destination first");
+  pushHistory(dest);
+  plan();
+}
+
+function routeInfo() {
+  const box = $("#rinfo");
+  if (!box) return;
+  if (!RT.length) {
+    box.innerHTML = '<p class="mut c" style="padding:10px">Enter a destination to see the safest, balanced and faster routes.</p>';
+    return;
+  }
+  const r = RT[sel];
+  box.innerHTML = `
+    <div class="rch">${RT.map((x, i) =>
+      `<button class="${i === sel ? "on" : ""}" onclick="selectRoute(${i})">${x.e} ${x.n} — ${x.s}%</button>`).join("")}</div>
+    <div class="card">
+      <div class="row sp"><h3>${sel === 0 ? "Recommended Route" : r.n}</h3>
+        <span class="pill" style="color:${scoreColor(r.s)}">${r.e} ${r.n}</span></div>
+      <p class="mut">${esc(fromText || "Current Location")} → ${esc(dest)}</p>
+      <div class="st">
+        <div><small>Safety Score</small><b style="color:${scoreColor(r.s)}">${r.s}%</b></div>
+        <div><small>Distance</small><b>${r.d}</b></div>
+        <div><small>Estimated Time</small><b>${r.t}</b></div>
+      </div>
+      <button class="btn" onclick="toast('Navigation started (demo)')">Start Route</button>
+      <p class="mut c" style="margin-top:10px">Routes are real (OpenStreetMap). The safety score is a demo estimate until the AI/ML model is added.</p>
+    </div>`;
+}
+
+const LEGEND = `<details class="leg" ${innerWidth > 700 ? "open" : ""}>
+  <summary>🗺️ Safety Intelligence Map</summary>
+  <b>ROUTE SAFETY</b>
+  <p><i style="background:#22c55e"></i>Ultra Safe Route (Maximum Security)</p>
+  <p><i style="background:#facc15"></i>Moderate Safety Route</p>
+  <p><i style="background:#ef4444"></i>Higher Risk Route (Use Caution)</p>
+  <b>SAFETY INFRASTRUCTURE</b>
+  <p><u style="background:#3b82f6"></u>Police Station &amp; Safe Zone</p>
+  <p><u style="background:#22c55e"></u>Hospital &amp; Emergency Medical</p>
+  <p><u style="background:#facc15"></u>Safe Commercial / Fuel Areas</p>
+  <p><u style="background:#f97316"></u>Crime Hotspot (demo data)</p>
+  <small>Zoom in to see nearby places. Tap the map to set a destination.</small></details>`;
+
+/** Loads police / hospital / mall / fuel points for the visible area (zoom ≥ 12). */
+function loadInfrastructure() {
+  if (!LM || !INF || LM.getZoom() < 12) return;
+  clearTimeout(infTimer);
+  infTimer = setTimeout(async () => {
+    const b = LM.getBounds();
+    const box = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+    const key = box.map(v => v.toFixed(2)).join();
+    if (key === infKey) return;
+    infKey = key;
+    try {
+      const bb = box.join();
+      const ql = `[out:json][timeout:10];(nwr["amenity"="police"](${bb});nwr["amenity"="hospital"](${bb});` +
+                 `nwr["shop"~"mall|supermarket"](${bb});nwr["amenity"="fuel"](${bb}););out center 80;`;
+      const data = await fetchJSON("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(ql));
+      if (!INF) return;
+      INF.clearLayers();
+      data.elements.forEach(el => {
+        const tags = el.tags || {};
+        const pt = el.lat ? [el.lat, el.lon] : el.center ? [el.center.lat, el.center.lon] : null;
+        if (!pt) return;
+        const color = tags.amenity === "police" ? "#3b82f6" : tags.amenity === "hospital" ? "#22c55e" : "#facc15";
+        L.circleMarker(pt, { radius: 7, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
+          .bindTooltip(tags.name || tags.amenity || tags.shop).addTo(INF);
+      });
+    } catch { infKey = ""; }
+  }, 700);
+}
+
+function initMap() {
+  const el = $("#lmap");
+  if (!el || !window.L) return;
+
+  LM = L.map(el).setView(here, 13);
+  setTimeout(() => LM && LM.invalidateSize(), 300);
+
+  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  const esriTiles = path => L.tileLayer(esri + path + "/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" });
+  const satellite = L.layerGroup([
+    esriTiles("World_Imagery"), esriTiles("Reference/World_Transportation"), esriTiles("Reference/World_Boundaries_and_Places")
+  ]).addTo(LM);
+  const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { maxZoom: 19, attribution: "© OpenStreetMap contributors" });
+  L.control.layers({ "🛰️ Satellite": satellite, "🗺️ Street": street }, null, { position: "bottomright" }).addTo(LM);
+
+  INF = L.layerGroup().addTo(LM);
+
+  const legend = L.control({ position: "topright" });
+  legend.onAdd = () => {
+    const div = L.DomUtil.create("div");
+    div.innerHTML = LEGEND;
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  };
+  legend.addTo(LM);
+
+  LM.on("moveend", loadInfrastructure);
+  LM.on("click", e => {                       // tap map = choose destination
+    const t = e.originalEvent.target;
+    if (t.closest && t.closest(".leaflet-interactive,.leaflet-marker-icon,.leaflet-popup")) return;
+    dest = "Location: " + e.latlng.lat.toFixed(4) + ", " + e.latlng.lng.toFixed(4);
+    $("#md").value = dest;
+    plan();
+  });
+
+  drawRoutes(false);
+  routeInfo();
+  loadInfrastructure();
+
+  getHere().then(() => {
+    if (!$("#lmap")) return;
+    LM.setView(here, 14);
+    if (dest && dest !== planned) plan();
+    else drawRoutes(RT.length > 0);
+  });
+}
+
+/* ---------- Offline demo map (static SVG with sample routes) ---------- */
+function demoMap() {
+  const r = Svc.routes[route];
+  const paths = {
+    safe: "M60 380C60 300 120 280 140 220S200 150 220 120S300 110 300 60",
+    bal:  "M60 380C120 360 180 300 200 250S260 150 300 60",
+    fast: "M60 380L170 250L250 170L300 60"
+  };
+  const lines = Object.keys(paths).filter(k => k !== route).concat(route).map(k =>
+    `<path d="${paths[k]}" fill="none" stroke="${Svc.routes[k].c}" stroke-width="${k === route ? 8 : 4}"
+           stroke-linecap="round" stroke-linejoin="round" ${k === route ? "" : 'stroke-dasharray="2 9" opacity=".8"'}/>`).join("");
+
+  return `
+    <div class="hd"><h2>Safe Route Map</h2></div>
+    <div class="mapw">
+      <svg viewBox="0 0 360 440">
+        <rect width="360" height="440" fill="var(--map)"/>
+        <path d="M-10 200C80 220 140 150 220 190S340 300 380 280" stroke="#3b82f6" stroke-width="20" fill="none" opacity=".22"/>
+        <g stroke="var(--road)" stroke-width="7" fill="none"><path d="M0 120H360M0 260H360M0 350H360M90 0V440M200 0V440M290 0V440"/></g>
+        ${lines}
+        <circle cx="60" cy="380" r="8" fill="#3b82f6" stroke="#fff" stroke-width="3"/>
+        <text x="74" y="405" fill="var(--tx)" font-size="12" font-weight="700">📍 Current Location</text>
+        <path d="M300 60c0 0-14-14-14-26a14 14 0 0 1 28 0c0 12-14 26-14 26z" fill="#ef4444"/>
+        <circle cx="300" cy="34" r="5" fill="#fff"/>
+        <text x="190" y="24" fill="var(--tx)" font-size="12" font-weight="700">${esc(dest || "College Road")}</text>
+      </svg>
+    </div>
+    <div class="rch">${Object.entries(Svc.routes).map(([k, v]) =>
+      `<button class="${k === route ? "on" : ""}" onclick="route='${k}';render(0)">${v.e} ${v.n} — ${v.s}%</button>`).join("")}</div>
+    <div class="card">
+      <div class="row sp"><h3>${route === "safe" ? "Recommended Route" : r.n}</h3>
+        <span class="pill" style="color:${scoreColor(r.s)}">${r.e} ${r.n}</span></div>
+      <p class="mut">Current Location → ${esc(dest || "College Road")}</p>
+      <div class="st">
+        <div><small>Safety Score</small><b style="color:${scoreColor(r.s)}">${r.s}%</b></div>
+        <div><small>Distance</small><b>${r.d}</b></div>
+        <div><small>Estimated Time</small><b>${r.t}</b></div>
+      </div>
+      <button class="btn" onclick="toast('Navigation started (demo route)')">Start Route</button>
+    </div>
+    <p class="mut c">Demo map. Live OpenStreetMap routing runs when this file is opened with internet access.</p>`;
+}
+
+/* ---------- 8. Boot ---------- */
+document.documentElement.dataset.theme = Store.get("safira_theme", "dark");
+cur = Auth.me() ? "home" : "welcome";
+render();
+
+// Switch to the live map only if the internet is reachable.
+fetch("https://tile.openstreetmap.org/0/0/0.png", { mode: "no-cors" })
+  .then(() => { if (window.L) { LIVE = true; if (cur === "map") render(0); } })
+  .catch(() => {});
+</script>
+</body>
+</html>
